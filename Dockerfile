@@ -1,6 +1,6 @@
 FROM gradle:9.4.1-jdk25 AS build
 WORKDIR /src
-COPY settings.gradle.kts build.gradle.kts ./
+COPY settings.gradle build.gradle ./
 COPY payments-api payments-api
 COPY provider-simulator provider-simulator
 RUN gradle --no-daemon :payments-api:bootJar :provider-simulator:installDist
