@@ -1,0 +1,40 @@
+# Ports are bound to localhost only: the API has no authentication (see "Left out" in the README).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: momo
+      POSTGRES_PASSWORD: momo
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "momo"]
+      interval: 2s
+      retries: 30
+
+  provider-simulator:
+    build: { context: ., target: provider-simulator }
+    environment:
+      WEBHOOK_URL: http://payments-api:8080/webhooks/provider
+      WEBHOOK_SECRET: &webhook-secret sandbox-only-secret
+    ports: ["127.0.0.1:${SIMULATOR_PORT:-8081}:8081"]
+    healthcheck: &healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/health"]
+      interval: 2s
+      retries: 30
+
+  payments-api:
+    build: { context: ., target: payments-api }
+    depends_on:
+      postgres: { condition: service_healthy }
+      provider-simulator: { condition: service_healthy }
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/momo
+      PROVIDER_URL: http://provider-simulator:8081
+      WEBHOOK_SECRET: *webhook-secret
+      # Much shorter than the defaults, so the demo does not keep you waiting.
+      STATUS_CHECK_FIRST_AFTER: 4s
+      STATUS_CHECK_EVERY: 2s
+      STATUS_CHECK_NOT_FOUND_AFTER: 10s
+    ports: ["127.0.0.1:${API_PORT:-8080}:8080"]
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health"]
