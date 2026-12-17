@@ -59,19 +59,17 @@ the tests start their own PostgreSQL.
 ## How it works
 
 ```mermaid
-flowchart LR
-    client([Client]) -->|"POST with Idempotency-Key"| api[Payments]
-    api -->|"1. save as PENDING, reserve payout"| db[(PostgreSQL<br/>payments + ledger)]
-    api -->|"2. send once, never retried"| provider[Provider simulator]
-
+flowchart TB
+    client([Client]) -->|"request with Idempotency-Key"| api[Payments]
+    api -->|"first: save as PENDING"| db[(PostgreSQL)]
+    api -->|"then: send once"| provider[Provider simulator]
     provider -->|"signed webhook"| hook[Webhooks]
-    checker[Status checker] -->|"what happened to this one?"| provider
-    recon[Nightly reconciliation] -->|"daily statement"| provider
-
+    provider -->|"status, when asked"| checker[Status checker]
+    provider -->|"daily statement"| recon[Reconciliation]
     hook --> settle{{Settlement}}
     checker --> settle
     recon --> settle
-    settle -->|"status + ledger entry,<br/>one transaction"| db
+    settle -->|"status + ledger entry, one transaction"| db
 ```
 
 A payment is `PENDING`, then `SUCCEEDED` or `FAILED`, and never changes again. There are three ways to learn
