@@ -1,0 +1,30 @@
+spring:
+  application.name: payments-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/momo}
+    username: ${DB_USER:momo}
+    password: ${DB_PASSWORD:momo}
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+
+momo:
+  provider:
+    url: ${PROVIDER_URL:http://localhost:8081}
+    connect-timeout: 1s
+    read-timeout: 3s
+  webhook:
+    secret: ${WEBHOOK_SECRET}
+    tolerance: 5m
+  status-check:
+    # Must be longer than the read timeout, so a check never races our own write.
+    first-after: ${STATUS_CHECK_FIRST_AFTER:15s}
+    max-delay: 10m
+    batch-size: 50
+    # How long the provider may say "not found" before we believe the write never arrived.
+    not-found-after: ${STATUS_CHECK_NOT_FOUND_AFTER:5m}
+  jobs:
+    enabled: true
+    status-check-every: ${STATUS_CHECK_EVERY:5s}
+    reconciliation-cron: "0 30 1 * * *"
+
+springdoc.swagger-ui.path: /docs
